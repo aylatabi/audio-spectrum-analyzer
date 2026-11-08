@@ -48,3 +48,8 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+# Local analysis, previews, and docs (not tracked)
+cic_filter_analysis/
+display_preview/
+docs/
