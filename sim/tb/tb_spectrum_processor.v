@@ -3,7 +3,7 @@
 `timescale 1ns / 1ps
 
 module tb_spectrum_processor;
-    localparam NFRAMES = 3;
+    localparam NFRAMES = 24;
 
     reg clk = 0, rst = 1;
     always #5 clk = ~clk;

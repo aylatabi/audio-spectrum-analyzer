@@ -4,7 +4,7 @@
 `timescale 1ns / 1ps
 
 module tb_fft_buffer_mock;
-    localparam NFRAMES = 3;
+    localparam NFRAMES = 24;
     localparam NBINS   = 257;
 
     reg clk = 0, rst = 1;

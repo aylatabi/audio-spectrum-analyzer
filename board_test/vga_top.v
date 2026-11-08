@@ -3,8 +3,11 @@
 `timescale 1ns / 1ps
 
 module vga_top #(
-    parameter NFRAMES     = 3,
-    parameter WAIT_CYCLES = 50_000_000   // ~0.5 s between offered frames @ 100 MHz
+    parameter NFRAMES      = 24,
+    parameter WAIT_CYCLES  = 15_000_000, // ~0.15 s between frames @ 100 MHz (demo pace)
+    parameter SMOOTH_DIV   = 250_000,    // smooth tick ~10 ms @ 25 MHz pix_clk
+    parameter ATTACK_STEP  = 8'd6,      // pixels per tick when rising
+    parameter DECAY_STEP   = 8'd1       // pixels per tick when falling
 )(
     input  wire       clk_100mhz,
     output wire       vga_hs,
@@ -90,10 +93,12 @@ module vga_top #(
         end
     end
 
-    // Toggle-sync heights into the pixel clock domain.
-    reg [7:0] heights_pix [0:31];
+    // Target heights in pixel domain; display heights follow with attack / release.
+    reg [7:0] heights_target [0:31];
+    reg [7:0] heights_smooth [0:31];
     reg       xfer_sync0, xfer_sync1, xfer_sync2;
     reg       xfer_seen;
+    reg [31:0] smooth_cnt;
 
     always @(posedge pix_clk) begin
         if (reset) begin
@@ -101,8 +106,11 @@ module vga_top #(
             xfer_sync1 <= 1'b0;
             xfer_sync2 <= 1'b0;
             xfer_seen  <= 1'b0;
-            for (hi = 0; hi < 32; hi = hi + 1)
-                heights_pix[hi] <= 8'd0;
+            smooth_cnt <= 32'd0;
+            for (hi = 0; hi < 32; hi = hi + 1) begin
+                heights_target[hi] <= 8'd0;
+                heights_smooth[hi] <= 8'd0;
+            end
         end else begin
             xfer_sync0 <= xfer_toggle;
             xfer_sync1 <= xfer_sync0;
@@ -110,7 +118,28 @@ module vga_top #(
             if (xfer_sync1 != xfer_seen) begin
                 xfer_seen <= xfer_sync1;
                 for (hi = 0; hi < 32; hi = hi + 1)
-                    heights_pix[hi] <= heights_dsp[hi];
+                    heights_target[hi] <= heights_dsp[hi];
+            end
+
+            if (smooth_cnt == SMOOTH_DIV - 1)
+                smooth_cnt <= 32'd0;
+            else
+                smooth_cnt <= smooth_cnt + 32'd1;
+
+            if (smooth_cnt == SMOOTH_DIV - 1) begin
+                for (hi = 0; hi < 32; hi = hi + 1) begin
+                    if (heights_target[hi] > heights_smooth[hi]) begin
+                        if (heights_smooth[hi] + ATTACK_STEP >= heights_target[hi])
+                            heights_smooth[hi] <= heights_target[hi];
+                        else
+                            heights_smooth[hi] <= heights_smooth[hi] + ATTACK_STEP;
+                    end else if (heights_target[hi] < heights_smooth[hi]) begin
+                        if (heights_smooth[hi] <= heights_target[hi] + DECAY_STEP)
+                            heights_smooth[hi] <= heights_target[hi];
+                        else
+                            heights_smooth[hi] <= heights_smooth[hi] - DECAY_STEP;
+                    end
+                end
             end
         end
     end
@@ -124,7 +153,7 @@ module vga_top #(
     genvar gi;
     generate
         for (gi = 0; gi < 32; gi = gi + 1)
-            assign band_heights_flat[gi * 8 +: 8] = heights_pix[gi];
+            assign band_heights_flat[gi * 8 +: 8] = heights_smooth[gi];
     endgenerate
 
     vga_timing u_timing (

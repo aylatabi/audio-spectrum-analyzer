@@ -22,5 +22,5 @@
 5. **Top module:** `vga_top`.
 6. Synthesis → Implementation → Generate Bitstream → program device.
 
-Expected: 32 bars cycling through **3 mock frames** (~20 ms per frame): silence, tone near bar **1**, tone near bar **4**. Regenerate data: `python scripts/gen_frames.py`, copy `frames.mem` to `board_test/` and rebuild.
+Expected: 32 bars cycling through **24 mock frames** (~0.15 s per frame on board): ~22 animated partials plus a sweeping peak. Regenerate: `python scripts/gen_frames.py` (writes `frames.mem` to `board_test/`, `sim/mocks/`, etc.). Set `NFRAMES` in `vga_top` and testbenches to **24**.
 
