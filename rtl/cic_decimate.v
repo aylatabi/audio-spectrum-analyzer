@@ -22,6 +22,7 @@
 
 module cic_decimate(
     input clk_mic,
+    input reset,
     input signed [17:0] decimate_in,
     output reg signed [17:0] decimate_out,
     output reg decimate_valid = 0
@@ -30,15 +31,22 @@ module cic_decimate(
     parameter DECIMATION_FACTOR = 50;
     
     reg[5:0] counter = 0;
-    always@(posedge clk_mic) begin
-        if (counter == DECIMATION_FACTOR - 1'b1) begin
-            decimate_out <= decimate_in;
-            decimate_valid <= 1'b1;
+    always@(posedge clk_mic or negedge reset) begin
+        if (!reset) begin
+            decimate_out <= 0;
             counter <= 0;
+            decimate_valid <= 0;
         end
         else begin
-            counter <= counter + 1'b1;
-            decimate_valid <= 1'b0;
+            if (counter == DECIMATION_FACTOR - 1'b1) begin
+                decimate_out <= decimate_in;
+                decimate_valid <= 1'b1;
+                counter <= 0;
+            end
+            else begin
+                counter <= counter + 1'b1;
+                decimate_valid <= 1'b0;
+            end
         end
     end
   
