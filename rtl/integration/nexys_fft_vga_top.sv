@@ -1,10 +1,13 @@
 `timescale 1ns / 1ps
-// Tone-only top for Nexys A7-100T: 48 kHz PCM -> real XFFT -> UART + VGA.
-// This is NOT the final microphone top. See docs/SAM_HANDOFF.md.
-// No Zynq, PS, EMIO, ARM, Vitis, board preset or Pmod needed.
+// Nexys A7-100T demo top: 48 kHz PCM -> real XFFT -> 32-bar VGA.
+//   SW0 down : live onboard microphone (Sam's PDM -> CIC -> FIR chain)
+//   SW0 up   : built-in 937.5 Hz test tone (FFT bin 10 -> bar 1)
+// LED0 heartbeat | LED1 PCM frames reaching the FFT | LED2 VGA frame drawn
+// LED3 any drop/overflow (should stay off)
 module nexys_fft_vga_top (
     input wire clk_100mhz,
-    output wire uart_txd_out,
+    input wire sw0,
+    output wire m_clk, input wire m_data, output wire m_lrsel,
     output wire vga_hs, output wire vga_vs,
     output wire [3:0] vga_r, output wire [3:0] vga_g, output wire [3:0] vga_b,
     output wire [3:0] led
@@ -27,7 +30,7 @@ module nexys_fft_vga_top (
     end
     wire pix_reset = !pix_reset_shift[2];
 
-    // Reuse the exactly verified Zybo tone generator and FFT formatter.
+    // Test tone (Fritz's verified 937.5 Hz generator).
     wire [31:0] tone_data, lost_tone_samples;
     wire tone_valid, tone_last;
     pcm_sine_axi_source #(.CLOCK_HZ(100000000), .SAMPLE_HZ(48000)) u_tone (
@@ -36,24 +39,36 @@ module nexys_fft_vga_top (
         .lost_samples(lost_tone_samples)
     );
 
+    // Live microphone (Sam's chain).
+    wire mic_valid, mic_overflow;
+    wire [15:0] mic_sample;
+    mic_pcm_source u_mic (
+        .clk_100mhz(clk_100mhz), .reset(reset),
+        .m_clk(m_clk), .m_data(m_data), .m_lrsel(m_lrsel),
+        .pcm_valid(mic_valid), .pcm_sample(mic_sample),
+        .fifo_overflow(mic_overflow)
+    );
+
+    // SW0 selects the source (synchronized; a switch flip mid-frame only
+    // corrupts that one frame).
+    reg sw_s0, sw_s1;
+    always @(posedge clk_100mhz) begin sw_s0 <= sw0; sw_s1 <= sw_s0; end
+    wire        pcm_valid  = sw_s1 ? tone_valid       : mic_valid;
+    wire [15:0] pcm_sample = sw_s1 ? tone_data[15:0]  : mic_sample;
+
     wire [23:0] cfg_data;
     wire cfg_valid, cfg_ready;
     wire [31:0] fft_in_data, fft_out_data;
     wire fft_in_valid, fft_in_last, fft_in_ready;
     wire fft_out_valid, fft_out_last, fft_out_ready;
-    wire [15:0] frames_uart, drops_uart;
-    wire transmitting;
     wire [31:0] pcm_complete, pcm_dropped, pcm_to_fft;
-    fft_live_pipeline #(.CLOCK_HZ(100000000), .BAUD(2000000)) u_pipeline (
+    fft_live_pipeline u_pipeline (
         .clk(clk_100mhz), .reset(reset),
-        .pcm_valid(tone_valid), .pcm_sample(tone_data[15:0]),
+        .pcm_valid(pcm_valid), .pcm_sample(pcm_sample),
         .cfg_tdata(cfg_data), .cfg_tvalid(cfg_valid), .cfg_tready(cfg_ready),
         .s_tdata(fft_in_data), .s_tvalid(fft_in_valid),
         .s_tlast(fft_in_last), .s_tready(fft_in_ready),
-        .m_tdata(fft_out_data), .m_tvalid(fft_out_valid),
-        .m_tlast(fft_out_last), .m_tready(fft_out_ready),
-        .uart_txd(uart_txd_out), .uart_frames_sent(frames_uart),
-        .uart_frames_dropped(drops_uart), .uart_transmitting(transmitting),
+        .m_tready(fft_out_ready),
         .pcm_frames_complete(pcm_complete),
         .pcm_frames_dropped(pcm_dropped), .pcm_frames_to_fft(pcm_to_fft)
     );
@@ -183,6 +198,10 @@ module nexys_fft_vga_top (
             if (frame_done) ever_displayed <= 1;
         end
     end
-    assign led = {(|vga_drops) | (|drops_uart) | (|pcm_dropped),
-                  ever_displayed, (frames_uart!=0), heartbeat[25]};
+    reg mic_overflow_seen;
+    always @(posedge clk_100mhz)
+        if (reset) mic_overflow_seen <= 0;
+        else if (mic_overflow) mic_overflow_seen <= 1;
+    assign led = {(|vga_drops) | (|pcm_dropped) | mic_overflow_seen,
+                  ever_displayed, (pcm_to_fft!=0), heartbeat[25]};
 endmodule

@@ -31,9 +31,9 @@ module vga_bars (
 
     wire [8:0] rfl_h = (bar_h > REFLECT_MAX) ? REFLECT_MAX :
                        (bar_h == 9'd0)      ? 9'd0 : bar_h;
-    wire [9:0] dist  = pixel_y - Y_FLOOR;
+    wire [9:0] rfl_dist  = pixel_y - Y_FLOOR;
     wire       in_reflect = video_active && in_col && (pixel_y >= Y_FLOOR) &&
-                            (rfl_h != 9'd0) && (dist < {1'b0, rfl_h});
+                            (rfl_h != 9'd0) && (rfl_dist < {1'b0, rfl_h});
 
     wire       floor_line = video_active && (pixel_y == (Y_FLOOR - 10'd1));
 
@@ -46,7 +46,7 @@ module vga_bars (
     wire cap_line = in_bar && (pixel_y == top_y);
 
     // Fade reflection toward the bottom of the mirror strip.
-    wire [8:0] rfl_rem = rfl_h - dist[8:0];
+    wire [8:0] rfl_rem = rfl_h - rfl_dist[8:0];
     wire [3:0] fade =
         (rfl_rem >= (rfl_h - (rfl_h >> 2))) ? 4'd11 :
         (rfl_rem >= (rfl_h >> 1))          ? 4'd7  :

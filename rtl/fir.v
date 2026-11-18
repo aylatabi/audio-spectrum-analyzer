@@ -26,11 +26,12 @@ module fir(
     input empty,
     input signed [17:0] sample_in,
     output signed [41:0] fir_out,
-    output fir_out_valid
+    output fir_out_valid,
+    output rd_en                // pops the CIC->FIR FIFO (one pulse per sample)
     );
-    
+
     wire [7:0] address;
-    wire rd_en, calc_en, mac_clear, fir_valid;
+    wire calc_en, mac_clear, fir_valid;
     fir_controller control(
         .clk(clk),
         .reset(reset),

@@ -53,3 +53,8 @@ Thumbs.db
 cic_filter_analysis/
 display_preview/
 docs/
+
+# Vivado build output
+vivado_build/
+.Xil/
+*.jou
