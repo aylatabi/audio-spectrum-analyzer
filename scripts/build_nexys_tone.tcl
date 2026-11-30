@@ -17,6 +17,8 @@ foreach f {
     rtl/pll_25mhz.v
     rtl/spectrum_processor.v
     rtl/vga_bars.v
+    rtl/vga_labels.v
+    rtl/vga_font8x8.v
     rtl/vga_timing.v
     rtl/mic_clock_generator.v
     rtl/pdm_capture.v

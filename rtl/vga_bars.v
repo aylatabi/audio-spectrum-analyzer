@@ -1,4 +1,5 @@
-// 32 VGA bars with gradient (pink → purple → blue) on black; gaps, caps, floor reflection.
+// 32 VGA bars with gradient (pink → purple → blue) on black; gaps, caps, floor reflection,
+// faint level gridlines, and a text overlay (title, mode, kHz axis) from vga_labels.
 `timescale 1ns / 1ps
 
 module vga_bars (
@@ -7,6 +8,7 @@ module vga_bars (
     input  wire         video_active,
     input  wire [9:0]   pixel_x,
     input  wire [9:0]   pixel_y,
+    input  wire         tone_mode,      // 1 = test tone, 0 = live mic (label only)
     input  wire [255:0] band_heights,
     output reg    [3:0] vga_r,
     output reg    [3:0] vga_g,
@@ -17,7 +19,7 @@ module vga_bars (
     localparam BAR_W       = 20;
     localparam BAR_GAP     = 3;
     localparam Y_FLOOR     = 10'd400;   // bars sit on this line; y<400 is plot + sky
-    localparam REFLECT_MAX = 9'd72;     // max mirror depth below floor (px)
+    localparam REFLECT_MAX = 9'd40;     // max mirror depth below floor (px); axis labels below
 
     wire [4:0] band     = pixel_x / BAR_W;
     wire [4:0] x_in_col = pixel_x % BAR_W;
@@ -36,6 +38,19 @@ module vga_bars (
                             (rfl_h != 9'd0) && (rfl_dist < {1'b0, rfl_h});
 
     wire       floor_line = video_active && (pixel_y == (Y_FLOOR - 10'd1));
+
+    // Faint dashed gridlines at bar heights 64 / 128 / 192 (~19 / 39 / 58 dB)
+    wire       grid_line  = video_active && !pixel_x[1] &&
+                            (pixel_y == Y_FLOOR - 10'd64  ||
+                             pixel_y == Y_FLOOR - 10'd128 ||
+                             pixel_y == Y_FLOOR - 10'd192);
+
+    wire       lbl_on;
+    wire [3:0] lbl_r, lbl_g, lbl_b;
+    vga_labels u_labels (
+        .pixel_x(pixel_x), .pixel_y(pixel_y), .tone_mode(tone_mode),
+        .on(lbl_on), .r(lbl_r), .g(lbl_g), .b(lbl_b)
+    );
 
     // Horizontal gradient: warm pink (low bin) → purple (mid) → blue (high).
     wire [4:0] g_curve = (band <= 5'd16) ? {1'b0, band[3:0]} : (5'd31 - band);
@@ -65,6 +80,10 @@ module vga_bars (
             vga_r <= 4'd0;
             vga_g <= 4'd0;
             vga_b <= 4'd0;
+        end else if (lbl_on) begin
+            vga_r <= lbl_r;
+            vga_g <= lbl_g;
+            vga_b <= lbl_b;
         end else if (in_bar) begin
             if (cap_line) begin
                 vga_r <= 4'hF;
@@ -83,6 +102,10 @@ module vga_bars (
             vga_r <= 4'd4;
             vga_g <= 4'd4;
             vga_b <= 4'd6;
+        end else if (grid_line) begin
+            vga_r <= 4'd2;
+            vga_g <= 4'd2;
+            vga_b <= 4'd3;
         end else begin
             vga_r <= 4'd0;
             vga_g <= 4'd0;

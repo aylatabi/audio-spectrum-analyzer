@@ -98,7 +98,7 @@ module nexys_fft_vga_top (
         .accepted_frames(vga_frames), .dropped_frames(vga_drops)
     );
 
-    // Ayla's original spectrum_processor is UNMODIFIED.
+    // Ayla's spectrum_processor (bin 0 / DC is ignored inside it).
     spectrum_processor u_spectrum (
         .clk(clk_100mhz), .rst(reset),
         .frame_ready(frame_ready), .frame_ack(frame_ack),
@@ -183,9 +183,14 @@ module nexys_fft_vga_top (
         .hsync(vga_hs), .vsync(vga_vs),
         .video_active(video_active), .pixel_x(pixel_x), .pixel_y(pixel_y)
     );
+    // SW0 -> pixel clock, only used for the on-screen mode label
+    reg [1:0] sw0_pix = 0;
+    always @(posedge pix_clk) sw0_pix <= {sw0_pix[0], sw0};
+
     vga_bars u_vga_bars (
         .pix_clk(pix_clk), .reset(pix_reset),
         .video_active(video_active), .pixel_x(pixel_x), .pixel_y(pixel_y),
+        .tone_mode(sw0_pix[1]),
         .band_heights(band_heights_flat),
         .vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b)
     );

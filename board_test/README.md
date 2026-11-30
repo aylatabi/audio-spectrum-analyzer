@@ -9,6 +9,8 @@
 | `rtl/pll_25mhz.v` | 100 MHz → 25 MHz pixel clock |
 | `rtl/vga_timing.v` | 640×480 sync + pixel coordinates |
 | `rtl/vga_bars.v` | Draws 32 bars from live heights |
+| `rtl/vga_labels.v` | Title / kHz axis text overlay |
+| `rtl/vga_font8x8.v` | 8x8 font ROM (from `scripts/gen_font.py`) |
 | `board_test/vga_top.v` | Top: mock + spectrum + VGA |
 | `board_test/frames.mem` | BRAM init for mock (from `scripts/gen_frames.py`) |
 | `board_test/nexys_a7_vga.xdc` | Pin constraints |

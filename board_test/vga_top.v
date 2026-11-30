@@ -172,6 +172,7 @@ module vga_top #(
         .video_active  (video_active),
         .pixel_x       (pixel_x),
         .pixel_y       (pixel_y),
+        .tone_mode     (1'b0),
         .band_heights  (band_heights_flat),
         .vga_r         (vga_r),
         .vga_g         (vga_g),
