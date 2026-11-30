@@ -2,6 +2,7 @@
 // Reads one FFT frame from the buffer, turns it into 32 bar heights (VGA spec).
 //
 //   bin k (Re, Im) -> power = Re^2 + Im^2
+//                  -> bin 0 (DC) forced to 0
 //                  -> each bar = max power over 8 bins (512-pt: bins 0..255, bar j = 8j..8j+7)
 //                  -> height   = 8*log2(power), 0..255  (proportional to dB)
 //
@@ -105,7 +106,8 @@ module spectrum_processor (
             // ---- stage 2: register power ----
             addr2  <= addr1;
             v2     <= v1;
-            power2 <= re2 + im2;
+            // bin 0 is DC (mic / CIC offset): drop it so bar 0 reflects bins 1..7
+            power2 <= (addr1 == 11'd0) ? 32'd0 : re2 + im2;
 
             // ---- group max, peak, and finished bars ----
             v3 <= 0;

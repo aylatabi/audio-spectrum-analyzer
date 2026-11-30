@@ -96,6 +96,7 @@ def write_mem_files(frames: list[tuple[np.ndarray, np.ndarray]]) -> None:
             frame_lines.append(f"{(w[k] if k < NBINS else 0):08X}\n")
 
         p = re.astype(np.int64) ** 2 + im.astype(np.int64) ** 2
+        p[0] = 0  # bin 0 is DC; spectrum_processor ignores it
         peaks_lines.append(f"{int(np.argmax(p)):03X}\n")
 
         bar_powers = [p[j * BINS_PER_BAR : (j + 1) * BINS_PER_BAR].max() for j in range(NBARS)]
