@@ -232,6 +232,6 @@ The full design was built and run on the Nexys A7-100T with a VGA monitor.
 ## 6. AI use statement
 
 
-We used AI tools during this project as described below. All AI output was
+We used AI tools during this project. All AI output was
 reviewed, tested in simulation, and run on the board by the team member
 responsible for that part.
