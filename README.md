@@ -13,9 +13,12 @@ display can be checked without any sound source.
 
 ## Demo Video
 
-**Link:** https://drive.google.com/file/d/1Hm3QykYA6tbbX1LB0xPEGNl1dsgy5ueF/view?usp=sharing
+**Link:** [https://drive.google.com/file/d/1Hm3QykYA6tbbX1LB0xPEGNl1dsgy5ueF/view?usp=sharing](https://drive.google.com/file/d/1Hm3QykYA6tbbX1LB0xPEGNl1dsgy5ueF/view?usp=sharing)
+
 **Title:** Live Audio Spectrum Analyzer | EC551 Final Project
+
 **Group Members:** Sam Kochis, Fritz Illner, Ayla Tabi
+
 **Description:** We developed a real-time audio frequency visualizer on the Nexys A7-100T FPGA. The system captures audio from a PDM microphone and implements filtering and a 512-point FFT in hardware to visualize the frequency content of incoming audio. The demonstration provides an overview of the system architecture, hardware implementation, and real-time functionality.
 
 
